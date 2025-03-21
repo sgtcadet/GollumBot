@@ -122,14 +122,17 @@ async def my_event_handler(event):
                 price = mt5.symbol_info_tick(symbol).ask
                 deviation = 20 # Revisit
 
+                 # **Calculate Stop Loss based on 1:1 Risk-Reward**
+                sl_price = setStopLoss(orderDict["type"], price, float(orderDict["tp"]))
+
                 # Needed for market execution (action,symbol,volume,type,type_filling, magic?, comment?)
                 request = {
                     "action": mt5.TRADE_ACTION_DEAL,
                     "symbol": symbol,
                     "volume": lot,
-                    #"type": mt5.ORDER_TYPE_BUY,
                     "type": mt5.ORDER_TYPE_BUY if orderDict["type"] == 'BUY' else mt5.ORDER_TYPE_SELL,
                     "price": price,
+                    "sl": sl_price,
                     "tp": (float(orderDict["tp"])),
                     "deviation": deviation,
                     "magic":234000,
@@ -150,8 +153,6 @@ async def my_event_handler(event):
                 
 async def sendOrder(request, symbol,lot,price):
     result = mt5.order_send(request)
-    #print("Request:")
-    #print(request)
     # check the execution result
     print("1. order_send(): Symbol {} {} lots at {}".format(symbol,lot,price))
     if result.retcode != mt5.TRADE_RETCODE_DONE:
@@ -180,23 +181,41 @@ def getOrderType(event_string):
     elif SELL_CONSTANT in event_string:
         return "SELL"
 
-def setStopLoss(orderType, price,tp):
-    diffInPrice = 0
-    stopDivisor = 2 # RR 1:2
-    devisedVal = 0
-    sl = 0
+def setStopLoss(orderType, price, tp):
+    """
+    Set Stop Loss (SL) based on a 1:1 Risk-Reward Ratio (RRR).
+    
+    :param orderType: "BUY" or "SELL"
+    :param price: Entry price
+    :param tp: Take Profit price
+    :return: Stop Loss price
+    """
+    risk_distance = abs(tp - price)  # Calculate distance between price and TP
 
     if orderType == "BUY":
-        diffInPrice = tp - price
-        devisedVal = diffInPrice / stopDivisor
-        sl = price - devisedVal
+        sl = price - risk_distance  # Stop loss is below entry price
     else:
-        diffInPrice = price - tp
-        devisedVal = diffInPrice / stopDivisor
-        sl = price + devisedVal
-    return float(sl)
+        sl = price + risk_distance  # Stop loss is above entry price
+    
+    return round(sl, 5)  # Round SL to match price precision
 
+# ----- START of Old Implementation -----
+# def setStopLoss(orderType, price,tp):
+#     diffInPrice = 0
+#     stopDivisor = 2 # RR 1:2
+#     devisedVal = 0
+#     sl = 0
 
+#     if orderType == "BUY":
+#         diffInPrice = tp - price
+#         devisedVal = diffInPrice / stopDivisor
+#         sl = price - devisedVal
+#     else:
+#         diffInPrice = price - tp
+#         devisedVal = diffInPrice / stopDivisor
+#         sl = price + devisedVal
+#     return float(sl)
+# ----- END of Old Implementation -----
 
 def getSymbolRef(event_string):
     if SYM_DESC_BOOM_1000_INDEX in event_string:
