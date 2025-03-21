@@ -56,12 +56,6 @@ print("MetaTrader5 package version: ", mt5.__version__)
 
 # establish connection to the MetaTrader 5 terminal
 
-# Mt5Account = { # FX account
-#     "account": 61911400,
-#     "server": "DerivSVG-Server",
-#     "password": "!DeltaEcho!1"
-# }
-
 if not mt5.initialize(login=mt5_credentials['account'],
                       server=mt5_credentials['server'],
                       password=mt5_credentials['password']):
