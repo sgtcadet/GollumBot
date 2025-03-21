@@ -1,0 +1,13 @@
+{
+	"mt5": {
+		"account": 1098765,
+		"server": "mt5_server_name",
+		"password": "mts_acc_pass"
+	},
+	"telegram":{
+		"api_id": 12346,
+		"api_hash": "your_api_hash",
+		"c2": -123224
+	}
+
+}
